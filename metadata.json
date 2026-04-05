@@ -1,0 +1,5 @@
+{
+  "name": "Video Vault",
+  "description": "A simple application to upload, store, and play videos locally.",
+  "requestFramePermissions": []
+}
