@@ -11,11 +11,26 @@ import fs from 'node:fs';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 const uploadsFolder = join(process.cwd(), 'public/uploads');
+const metadataFile = join(uploadsFolder, 'metadata.json');
 
 // Ensure uploads folder exists
 if (!fs.existsSync(uploadsFolder)) {
   fs.mkdirSync(uploadsFolder, { recursive: true });
 }
+
+// Helper to read/write metadata
+const getMetadata = () => {
+  if (!fs.existsSync(metadataFile)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(metadataFile, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+
+const saveMetadata = (data: Record<string, unknown>) => {
+  fs.writeFileSync(metadataFile, JSON.stringify(data, null, 2));
+};
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -30,11 +45,12 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage,
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50MB limit
+    fileSize: 100 * 1024 * 1024, // 100MB limit
   },
 });
 
 const app = express();
+app.use(express.json()); // Support JSON bodies
 const angularApp = new AngularNodeAppEngine();
 
 /**
@@ -45,6 +61,16 @@ app.post('/api/upload', upload.single('video'), (req, res) => {
     res.status(400).json({ error: 'No file uploaded' });
     return;
   }
+
+  const metadata = getMetadata();
+  metadata[req.file.filename] = {
+    likes: 0,
+    comments: 0,
+    userName: 'Invitado',
+    userAvatar: `https://picsum.photos/seed/${req.file.filename}/100/100`,
+  };
+  saveMetadata(metadata);
+
   res.json({
     message: 'File uploaded successfully',
     filename: req.file.filename,
@@ -58,6 +84,7 @@ app.get('/api/videos', (req, res) => {
       res.status(500).json({ error: 'Unable to scan directory' });
       return;
     }
+    const metadata = getMetadata();
     const videos = files
       .filter((file) => /\.(mp4|webm|ogg)$/i.test(file))
       .map((file) => ({
@@ -65,9 +92,43 @@ app.get('/api/videos', (req, res) => {
         url: `/uploads/${file}`,
         size: fs.statSync(join(uploadsFolder, file)).size,
         createdAt: fs.statSync(join(uploadsFolder, file)).birthtime,
-      }));
+        likes: metadata[file]?.likes || 0,
+        comments: metadata[file]?.comments || 0,
+        user: {
+          name: metadata[file]?.userName || 'Usuario Anónimo',
+          avatar: metadata[file]?.userAvatar || `https://picsum.photos/seed/${file}/100/100`,
+        },
+      }))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     res.json(videos);
   });
+});
+
+app.post('/api/videos/:filename/like', (req, res) => {
+  const { filename } = req.params;
+  const metadata = getMetadata();
+  if (metadata[filename]) {
+    metadata[filename].likes = (metadata[filename].likes || 0) + 1;
+    saveMetadata(metadata);
+    res.json({ success: true, likes: metadata[filename].likes });
+  } else {
+    res.status(404).json({ error: 'Video not found' });
+  }
+});
+
+app.delete('/api/videos/:filename', (req, res) => {
+  const { filename } = req.params;
+  const filePath = join(uploadsFolder, filename);
+
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
+    const metadata = getMetadata();
+    delete metadata[filename];
+    saveMetadata(metadata);
+    res.json({ success: true });
+  } else {
+    res.status(404).json({ error: 'Video not found' });
+  }
 });
 
 /**

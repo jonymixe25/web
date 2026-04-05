@@ -3,20 +3,30 @@ import {
   Component,
   inject,
   signal,
-  OnInit,
+  afterNextRender,
+  computed,
 } from '@angular/core';
 import { HttpClient, HttpEventType, HttpEvent } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatCardModule } from '@angular/material/card';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
 
 interface Video {
   name: string;
   url: string;
   size: number;
   createdAt: string;
+  likes?: number;
+  comments?: number;
+  user?: {
+    name: string;
+    avatar: string;
+  };
 }
 
 @Component({
@@ -24,30 +34,89 @@ interface Video {
   selector: 'app-root',
   imports: [
     CommonModule,
+    FormsModule,
     MatIconModule,
     MatButtonModule,
     MatProgressBarModule,
     MatCardModule,
+    MatInputModule,
+    MatFormFieldModule,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App implements OnInit {
+export class App {
   private http = inject(HttpClient);
 
   videos = signal<Video[]>([]);
   uploadProgress = signal<number | null>(null);
   selectedVideo = signal<Video | null>(null);
   isUploading = signal(false);
+  activeTab = signal('home');
+  searchQuery = signal('');
 
-  ngOnInit() {
-    this.loadVideos();
+  filteredVideos = computed(() => {
+    const query = this.searchQuery().toLowerCase();
+    const allVideos = this.videos();
+    const tab = this.activeTab();
+
+    let filtered = allVideos;
+
+    if (tab === 'explore') {
+      // Show videos with most likes first in explore
+      filtered = [...allVideos].sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    }
+
+    if (query) {
+      filtered = filtered.filter((v) => v.name.toLowerCase().includes(query));
+    }
+
+    return filtered;
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      this.loadVideos();
+    });
   }
 
   loadVideos() {
-    this.http.get<Video[]>('/api/videos').subscribe((videos) => {
-      this.videos.set(videos);
+    this.http.get<Video[]>('/api/videos').subscribe({
+      next: (videos) => {
+        this.videos.set(videos);
+      },
+      error: (err) => {
+        console.error('Error loading videos:', err);
+      },
     });
+  }
+
+  toggleLike(video: Video) {
+    this.http.post<{ success: boolean; likes: number }>(`/api/videos/${video.name}/like`, {}).subscribe({
+      next: (res) => {
+        if (res.success) {
+          this.videos.update((list) =>
+            list.map((v) =>
+              v.name === video.name ? { ...v, likes: res.likes } : v
+            )
+          );
+        }
+      },
+    });
+  }
+
+  deleteVideo(video: Video) {
+    if (confirm(`¿Estás seguro de que quieres eliminar "${video.name}"?`)) {
+      this.http.delete(`/api/videos/${video.name}`).subscribe({
+        next: () => {
+          this.videos.update((list) => list.filter((v) => v.name !== video.name));
+        },
+      });
+    }
+  }
+
+  setTab(tab: string) {
+    this.activeTab.set(tab);
   }
 
   onFileSelected(event: Event) {

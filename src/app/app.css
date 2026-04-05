@@ -18,3 +18,40 @@
 video {
   outline: none;
 }
+
+/* Social Media Specific Styles */
+:host {
+  display: block;
+}
+
+.mat-mdc-button, .mat-mdc-flat-button {
+  font-family: inherit !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* Smooth transitions for hover effects */
+article {
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+
+article:hover {
+  transform: translateY(-2px);
+}
+
+/* Hide scrollbar for mobile nav if needed */
+nav {
+  backdrop-filter: blur(10px);
+  background-color: rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Animation for like button */
+@keyframes heart-beat {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.text-rose-500 {
+  animation: heart-beat 0.3s ease-out;
+}

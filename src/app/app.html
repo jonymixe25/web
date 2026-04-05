@@ -1,124 +1,222 @@
-<div class="min-h-screen bg-slate-50 p-4 md:p-8 font-sans">
-  <div class="max-w-6xl mx-auto">
-    <!-- Header -->
-    <header class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-          <mat-icon class="text-indigo-600 scale-125">video_library</mat-icon>
-          Video Vault
-        </h1>
-        <p class="text-slate-500 mt-1">Sube y guarda tus videos favoritos localmente.</p>
-      </div>
+<div class="min-h-screen bg-[#F8F9FA] font-sans flex flex-col md:flex-row">
+  <!-- Sidebar Navigation (Desktop) -->
+  <aside class="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 p-6 sticky top-0 h-screen">
+    <div class="mb-10 px-2">
+      <h1 class="text-2xl font-black text-indigo-600 tracking-tighter flex items-center gap-2">
+        <mat-icon class="scale-125">video_library</mat-icon>
+        VIDVAULT
+      </h1>
+    </div>
 
-      <div class="flex items-center gap-3">
-        <input
-          type="file"
-          #fileInput
-          (change)="onFileSelected($event)"
-          accept="video/*"
-          class="hidden"
-        />
-        <button
-          mat-flat-button
-          color="primary"
-          (click)="fileInput.click()"
-          [disabled]="isUploading()"
-          class="!rounded-xl !py-6 !px-6 !bg-indigo-600 hover:!bg-indigo-700 transition-all shadow-md"
-        >
-          <mat-icon>cloud_upload</mat-icon>
-          Subir Video
-        </button>
+    <nav class="flex-1 space-y-2">
+      <button
+        (click)="setTab('home')"
+        class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
+        [ngClass]="activeTab() === 'home' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+      >
+        <mat-icon>{{ activeTab() === 'home' ? 'home' : 'home_outline' }}</mat-icon>
+        Inicio
+      </button>
+      <button
+        (click)="setTab('explore')"
+        class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
+        [ngClass]="activeTab() === 'explore' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+      >
+        <mat-icon>explore</mat-icon>
+        Explorar
+      </button>
+      <button
+        (click)="setTab('notifications')"
+        class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
+        [ngClass]="activeTab() === 'notifications' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+      >
+        <mat-icon>notifications</mat-icon>
+        Notificaciones
+      </button>
+      <button
+        (click)="setTab('profile')"
+        class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
+        [ngClass]="activeTab() === 'profile' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+      >
+        <mat-icon>person</mat-icon>
+        Perfil
+      </button>
+    </nav>
+
+    <div class="mt-auto pt-6 border-t border-slate-100">
+      <input type="file" #fileInput (change)="onFileSelected($event)" accept="video/*" class="hidden" />
+      <button
+        mat-flat-button
+        color="primary"
+        (click)="fileInput.click()"
+        [disabled]="isUploading()"
+        class="!w-full !rounded-2xl !py-7 !bg-indigo-600 hover:!bg-indigo-700 !shadow-lg !shadow-indigo-100"
+      >
+        <mat-icon>add_circle</mat-icon>
+        Publicar
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto custom-scrollbar">
+    <!-- Top Header (Mobile & Search) -->
+    <header class="flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-50">
+      <div class="flex items-center gap-4 flex-1 max-w-xl">
+        <h1 class="md:hidden text-xl font-black text-indigo-600 tracking-tighter mr-4">VIDVAULT</h1>
+        <div class="relative flex-1 group">
+          <mat-icon class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors">search</mat-icon>
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Buscar videos..."
+            class="w-full pl-10 pr-4 py-2 bg-slate-100 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all"
+          />
+        </div>
       </div>
+      <button mat-icon-button (click)="fileInput.click()" [disabled]="isUploading()" class="ml-4">
+        <mat-icon>add_box</mat-icon>
+      </button>
     </header>
 
-    <!-- Upload Progress -->
-    @if (isUploading()) {
-      <div class="mb-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 animate-pulse">
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-sm font-medium text-slate-700">Subiendo video...</span>
-          <span class="text-sm font-bold text-indigo-600">{{ uploadProgress() }}%</span>
-        </div>
-        <mat-progress-bar mode="determinate" [value]="uploadProgress()" class="!h-2 !rounded-full"></mat-progress-bar>
-      </div>
-    }
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <!-- Video List -->
-      <div class="lg:col-span-1 space-y-4">
-        <h2 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
-          <mat-icon class="text-slate-400">list</mat-icon>
-          Mis Videos
-        </h2>
-
-        @if (videos().length === 0) {
-          <div class="bg-white border-2 border-dashed border-slate-200 rounded-2xl p-12 text-center">
-            <mat-icon class="text-slate-300 !text-6xl !w-16 !h-16 mb-4">movie_filter</mat-icon>
-            <p class="text-slate-400">No hay videos aún. ¡Sube el primero!</p>
+    <!-- Feed Content -->
+    <div class="max-w-2xl mx-auto w-full py-6 px-4 space-y-8">
+      <!-- Upload Progress -->
+      @if (isUploading()) {
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 animate-pulse">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-sm font-bold text-slate-700">Subiendo tu video...</span>
+            <span class="text-sm font-black text-indigo-600">{{ uploadProgress() }}%</span>
           </div>
-        }
-
-        <div class="flex flex-col gap-3 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
-          @for (video of videos(); track video.name) {
-            <button
-              (click)="selectVideo(video)"
-              class="w-full text-left p-4 rounded-2xl transition-all border flex items-center gap-4 group"
-              [ngClass]="{
-                'bg-indigo-50 border-indigo-200 shadow-sm': selectedVideo()?.name === video.name,
-                'bg-white border-slate-100 hover:border-indigo-200 hover:bg-slate-50': selectedVideo()?.name !== video.name
-              }"
-            >
-              <div class="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
-                <mat-icon>play_circle_filled</mat-icon>
-              </div>
-              <div class="flex-1 min-w-0">
-                <p class="font-medium text-slate-900 truncate">{{ video.name }}</p>
-                <div class="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                  <span>{{ formatSize(video.size) }}</span>
-                  <span>•</span>
-                  <span>{{ video.createdAt | date:'short' }}</span>
-                </div>
-              </div>
-            </button>
-          }
+          <mat-progress-bar mode="determinate" [value]="uploadProgress()" class="!h-3 !rounded-full"></mat-progress-bar>
         </div>
-      </div>
+      }
 
-      <!-- Player Area -->
-      <div class="lg:col-span-2">
-        @if (selectedVideo(); as video) {
-          <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
-            <div class="aspect-video bg-black flex items-center justify-center relative group">
-              <video
-                [src]="video.url"
-                controls
-                class="w-full h-full object-contain"
-                autoplay
-              ></video>
-            </div>
-            <div class="p-6">
-              <h2 class="text-2xl font-bold text-slate-900 mb-2">{{ video.name }}</h2>
-              <div class="flex flex-wrap gap-4 text-sm text-slate-500">
-                <div class="flex items-center gap-1">
-                  <mat-icon class="!text-sm !w-4 !h-4">storage</mat-icon>
-                  {{ formatSize(video.size) }}
-                </div>
-                <div class="flex items-center gap-1">
-                  <mat-icon class="!text-sm !w-4 !h-4">calendar_today</mat-icon>
-                  Subido el {{ video.createdAt | date:'medium' }}
-                </div>
+      @if (filteredVideos().length === 0 && !isUploading()) {
+        <div class="flex flex-col items-center justify-center py-20 text-center">
+          <div class="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mb-6">
+            <mat-icon class="!text-5xl !w-12 !h-12 text-slate-300">videocam_off</mat-icon>
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800 mb-2">No se encontraron videos</h2>
+          <p class="text-slate-500 max-w-xs mx-auto">Prueba con otra búsqueda o sube un nuevo video.</p>
+        </div>
+      }
+
+      <!-- Video Feed -->
+      @for (video of filteredVideos(); track video.name) {
+        <article class="bg-white rounded-[32px] shadow-sm border border-slate-100 overflow-hidden transition-all hover:shadow-md">
+          <!-- Post Header -->
+          <div class="p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <img [src]="video.user?.avatar" alt="Avatar de usuario" class="w-10 h-10 rounded-full object-cover border border-slate-100" referrerpolicy="no-referrer" />
+              <div>
+                <h3 class="font-bold text-slate-900 text-sm leading-none">{{ video.user?.name }}</h3>
+                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">{{ video.createdAt | date:'short' }}</span>
               </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button mat-icon-button class="text-slate-400 hover:!text-rose-600" (click)="deleteVideo(video)">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+              <button mat-icon-button class="text-slate-400">
+                <mat-icon>more_horiz</mat-icon>
+              </button>
             </div>
           </div>
-        } @else {
-          <div class="h-full min-h-[400px] bg-slate-100 rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
-            <div class="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center mb-6">
-              <mat-icon class="!text-4xl !w-10 !h-10">play_arrow</mat-icon>
+
+          <!-- Video Player -->
+          <div class="aspect-[4/5] bg-black relative group">
+            <video
+              [src]="video.url"
+              class="w-full h-full object-cover cursor-pointer"
+              (click)="videoPlayer.paused ? videoPlayer.play() : videoPlayer.pause()"
+              #videoPlayer
+              loop
+              playsinline
+            ></video>
+            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+              <mat-icon class="!text-white !text-6xl !w-16 !h-16 drop-shadow-lg">play_arrow</mat-icon>
             </div>
-            <h3 class="text-xl font-semibold text-slate-600 mb-2">Selecciona un video</h3>
-            <p class="max-w-xs">Haz clic en un video de la lista para reproducirlo aquí.</p>
+          </div>
+
+          <!-- Post Actions -->
+          <div class="p-4">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-4">
+                <button (click)="toggleLike(video)" class="flex items-center gap-1.5 group">
+                  <mat-icon class="transition-all group-hover:scale-125" [ngClass]="'text-rose-500'">favorite</mat-icon>
+                  <span class="text-sm font-bold text-slate-700">{{ video.likes }}</span>
+                </button>
+                <button class="flex items-center gap-1.5 group">
+                  <mat-icon class="text-slate-700 transition-all group-hover:scale-125">chat_bubble_outline</mat-icon>
+                  <span class="text-sm font-bold text-slate-700">{{ video.comments }}</span>
+                </button>
+                <button class="group">
+                  <mat-icon class="text-slate-700 transition-all group-hover:scale-125">send</mat-icon>
+                </button>
+              </div>
+              <button class="group">
+                <mat-icon class="text-slate-700 transition-all group-hover:scale-125">bookmark_border</mat-icon>
+              </button>
+            </div>
+
+            <!-- Description -->
+            <div class="space-y-1">
+              <p class="text-sm text-slate-800">
+                <span class="font-bold mr-2">{{ video.user?.name }}</span>
+                {{ video.name }} #video #trending #vidvault
+              </p>
+              <button class="text-xs font-bold text-slate-400 hover:text-indigo-600 transition-colors">
+                Ver los {{ video.comments }} comentarios
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  </main>
+
+  <!-- Right Sidebar (Suggested) -->
+  <aside class="hidden lg:flex flex-col w-80 bg-white border-l border-slate-200 p-6 sticky top-0 h-screen">
+    <div class="mb-8">
+      <h2 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-4">Sugerencias para ti</h2>
+      <div class="space-y-4">
+        @for (i of [1,2,3,4]; track i) {
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-slate-100 overflow-hidden border border-slate-100">
+                <img [src]="'https://picsum.photos/seed/' + i + '/100/100'" alt="Sugerencia de usuario" referrerpolicy="no-referrer" />
+              </div>
+              <div>
+                <p class="text-sm font-bold text-slate-900">Sugerido_{{ i }}</p>
+                <p class="text-[10px] text-slate-400">Seguido por User_X</p>
+              </div>
+            </div>
+            <button class="text-xs font-bold text-indigo-600 hover:text-indigo-800">Seguir</button>
           </div>
         }
       </div>
     </div>
-  </div>
+
+    <div class="mt-auto text-[10px] text-slate-300 font-bold uppercase tracking-widest">
+      © 2026 VIDVAULT SOCIAL
+    </div>
+  </aside>
+
+  <!-- Mobile Navigation Bar -->
+  <nav class="md:hidden flex items-center justify-around p-3 bg-white border-t border-slate-200 sticky bottom-0 z-50">
+    <button (click)="setTab('home')" [ngClass]="activeTab() === 'home' ? 'text-indigo-600' : 'text-slate-400'">
+      <mat-icon>home</mat-icon>
+    </button>
+    <button (click)="setTab('explore')" [ngClass]="activeTab() === 'explore' ? 'text-indigo-600' : 'text-slate-400'">
+      <mat-icon>search</mat-icon>
+    </button>
+    <button (click)="setTab('notifications')" [ngClass]="activeTab() === 'notifications' ? 'text-indigo-600' : 'text-slate-400'">
+      <mat-icon>favorite_border</mat-icon>
+    </button>
+    <button (click)="setTab('profile')" [ngClass]="activeTab() === 'profile' ? 'text-indigo-600' : 'text-slate-400'">
+      <mat-icon>person_outline</mat-icon>
+    </button>
+  </nav>
 </div>
