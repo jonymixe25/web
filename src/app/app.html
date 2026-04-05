@@ -1,18 +1,21 @@
 <div class="min-h-screen bg-[#F8F9FA] font-sans flex flex-col md:flex-row">
   <!-- Sidebar Navigation (Desktop) -->
-  <aside class="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 p-6 sticky top-0 h-screen">
-    <div class="mb-10 px-2">
+  <aside class="hidden md:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-6 sticky top-0 h-screen transition-colors">
+    <div class="mb-10 px-2 flex items-center justify-between">
       <h1 class="text-2xl font-black text-indigo-600 tracking-tighter flex items-center gap-2">
         <mat-icon class="scale-125">video_library</mat-icon>
         VIDVAULT
       </h1>
+      <button (click)="toggleDarkMode()" class="text-slate-400 hover:text-indigo-600 transition-colors">
+        <mat-icon>{{ isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
     </div>
 
     <nav class="flex-1 space-y-2">
       <button
         (click)="setTab('home')"
         class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
-        [ngClass]="activeTab() === 'home' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+        [ngClass]="activeTab() === 'home' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'"
       >
         <mat-icon>{{ activeTab() === 'home' ? 'home' : 'home_outline' }}</mat-icon>
         Inicio
@@ -20,7 +23,7 @@
       <button
         (click)="setTab('explore')"
         class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
-        [ngClass]="activeTab() === 'explore' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+        [ngClass]="activeTab() === 'explore' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'"
       >
         <mat-icon>explore</mat-icon>
         Explorar
@@ -28,7 +31,7 @@
       <button
         (click)="setTab('notifications')"
         class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
-        [ngClass]="activeTab() === 'notifications' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+        [ngClass]="activeTab() === 'notifications' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'"
       >
         <mat-icon>notifications</mat-icon>
         Notificaciones
@@ -36,21 +39,21 @@
       <button
         (click)="setTab('profile')"
         class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all font-semibold"
-        [ngClass]="activeTab() === 'profile' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'"
+        [ngClass]="activeTab() === 'profile' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'"
       >
         <mat-icon>person</mat-icon>
         Perfil
       </button>
     </nav>
 
-    <div class="mt-auto pt-6 border-t border-slate-100">
+    <div class="mt-auto pt-6 border-t border-slate-100 dark:border-slate-800">
       <input type="file" #fileInput (change)="onFileSelected($event)" accept="video/*" class="hidden" />
       <button
         mat-flat-button
         color="primary"
         (click)="fileInput.click()"
         [disabled]="isUploading()"
-        class="!w-full !rounded-2xl !py-7 !bg-indigo-600 hover:!bg-indigo-700 !shadow-lg !shadow-indigo-100"
+        class="!w-full !rounded-2xl !py-7 !bg-indigo-600 hover:!bg-indigo-700 !shadow-lg !shadow-indigo-100 dark:!shadow-none"
       >
         <mat-icon>add_circle</mat-icon>
         Publicar
@@ -59,9 +62,9 @@
   </aside>
 
   <!-- Main Content Area -->
-  <main class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto custom-scrollbar">
+  <main class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto custom-scrollbar bg-[#F8F9FA] dark:bg-slate-950 transition-colors">
     <!-- Top Header (Mobile & Search) -->
-    <header class="flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-50">
+    <header class="flex items-center justify-between p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50 transition-colors">
       <div class="flex items-center gap-4 flex-1 max-w-xl">
         <h1 class="md:hidden text-xl font-black text-indigo-600 tracking-tighter mr-4">VIDVAULT</h1>
         <div class="relative flex-1 group">
@@ -71,22 +74,69 @@
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
             placeholder="Buscar videos..."
-            class="w-full pl-10 pr-4 py-2 bg-slate-100 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all"
+            class="w-full pl-10 pr-4 py-2 bg-slate-100 dark:bg-slate-800 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all dark:text-slate-200 dark:placeholder-slate-500"
           />
         </div>
       </div>
-      <button mat-icon-button (click)="fileInput.click()" [disabled]="isUploading()" class="ml-4">
-        <mat-icon>add_box</mat-icon>
-      </button>
+      <div class="flex items-center gap-2">
+        <button (click)="toggleDarkMode()" class="md:hidden text-slate-400 hover:text-indigo-600 transition-colors">
+          <mat-icon>{{ isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+        <button mat-icon-button (click)="fileInput.click()" [disabled]="isUploading()" class="ml-2 dark:text-slate-400">
+          <mat-icon>add_box</mat-icon>
+        </button>
+      </div>
     </header>
 
     <!-- Feed Content -->
     <div class="max-w-2xl mx-auto w-full py-6 px-4 space-y-8">
+      <!-- Profile Tab Content -->
+      @if (activeTab() === 'profile') {
+        <div class="bg-white dark:bg-slate-900 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-800 p-8 mb-8 transition-colors">
+          <div class="flex flex-col items-center text-center">
+            <div class="relative group mb-6">
+              <img [src]="currentUser().avatar" alt="Mi Avatar" class="w-32 h-32 rounded-full object-cover border-4 border-white dark:border-slate-800 shadow-xl" referrerpolicy="no-referrer" />
+              <button
+                (click)="updateProfileAvatar()"
+                class="absolute bottom-0 right-0 bg-indigo-600 text-white p-2 rounded-full shadow-lg hover:bg-indigo-700 transition-all"
+                title="Cambiar Avatar"
+              >
+                <mat-icon class="!text-sm !w-4 !h-4">refresh</mat-icon>
+              </button>
+            </div>
+
+            <div class="w-full max-w-xs mx-auto">
+              <input
+                type="text"
+                [ngModel]="currentUser().name"
+                (ngModelChange)="updateProfileName($event)"
+                class="text-2xl font-black text-slate-900 dark:text-slate-100 text-center w-full bg-transparent border-b-2 border-transparent focus:border-indigo-600 outline-none transition-all pb-1"
+                placeholder="Tu nombre"
+              />
+              <p class="text-slate-400 text-sm mt-2 font-bold uppercase tracking-widest">Creador de Contenido</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-8 w-full mt-8 pt-8 border-t border-slate-50 dark:border-slate-800">
+              <div>
+                <p class="text-2xl font-black text-slate-900 dark:text-slate-100">{{ filteredVideos().length }}</p>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Videos</p>
+              </div>
+              <div>
+                <p class="text-2xl font-black text-slate-900 dark:text-slate-100">{{ videos().length }}</p>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Total Red</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-4 px-4">Mis Publicaciones</h2>
+      }
+
       <!-- Upload Progress -->
       @if (isUploading()) {
-        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 animate-pulse">
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 animate-pulse transition-colors">
           <div class="flex justify-between items-center mb-3">
-            <span class="text-sm font-bold text-slate-700">Subiendo tu video...</span>
+            <span class="text-sm font-bold text-slate-700 dark:text-slate-300">Subiendo tu video...</span>
             <span class="text-sm font-black text-indigo-600">{{ uploadProgress() }}%</span>
           </div>
           <mat-progress-bar mode="determinate" [value]="uploadProgress()" class="!h-3 !rounded-full"></mat-progress-bar>
@@ -95,23 +145,23 @@
 
       @if (filteredVideos().length === 0 && !isUploading()) {
         <div class="flex flex-col items-center justify-center py-20 text-center">
-          <div class="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mb-6">
-            <mat-icon class="!text-5xl !w-12 !h-12 text-slate-300">videocam_off</mat-icon>
+          <div class="w-24 h-24 bg-slate-100 dark:bg-slate-900 rounded-full flex items-center justify-center mb-6">
+            <mat-icon class="!text-5xl !w-12 !h-12 text-slate-300 dark:text-slate-700">videocam_off</mat-icon>
           </div>
-          <h2 class="text-2xl font-bold text-slate-800 mb-2">No se encontraron videos</h2>
-          <p class="text-slate-500 max-w-xs mx-auto">Prueba con otra búsqueda o sube un nuevo video.</p>
+          <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-2">No se encontraron videos</h2>
+          <p class="text-slate-500 dark:text-slate-400 max-w-xs mx-auto">Prueba con otra búsqueda o sube un nuevo video.</p>
         </div>
       }
 
       <!-- Video Feed -->
       @for (video of filteredVideos(); track video.name) {
-        <article class="bg-white rounded-[32px] shadow-sm border border-slate-100 overflow-hidden transition-all hover:shadow-md">
+        <article class="bg-white dark:bg-slate-900 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden transition-all hover:shadow-md">
           <!-- Post Header -->
           <div class="p-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <img [src]="video.user?.avatar" alt="Avatar de usuario" class="w-10 h-10 rounded-full object-cover border border-slate-100" referrerpolicy="no-referrer" />
+              <img [src]="video.user?.avatar" alt="Avatar de usuario" class="w-10 h-10 rounded-full object-cover border border-slate-100 dark:border-slate-800" referrerpolicy="no-referrer" />
               <div>
-                <h3 class="font-bold text-slate-900 text-sm leading-none">{{ video.user?.name }}</h3>
+                <h3 class="font-bold text-slate-900 dark:text-slate-100 text-sm leading-none">{{ video.user?.name }}</h3>
                 <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">{{ video.createdAt | date:'short' }}</span>
               </div>
             </div>
@@ -146,28 +196,33 @@
               <div class="flex items-center gap-4">
                 <button (click)="toggleLike(video)" class="flex items-center gap-1.5 group">
                   <mat-icon class="transition-all group-hover:scale-125" [ngClass]="'text-rose-500'">favorite</mat-icon>
-                  <span class="text-sm font-bold text-slate-700">{{ video.likes }}</span>
+                  <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ video.likes }}</span>
                 </button>
                 <button class="flex items-center gap-1.5 group">
-                  <mat-icon class="text-slate-700 transition-all group-hover:scale-125">chat_bubble_outline</mat-icon>
-                  <span class="text-sm font-bold text-slate-700">{{ video.comments }}</span>
+                  <mat-icon class="text-slate-700 dark:text-slate-300 transition-all group-hover:scale-125">chat_bubble_outline</mat-icon>
+                  <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ video.comments }}</span>
                 </button>
                 <button class="group">
-                  <mat-icon class="text-slate-700 transition-all group-hover:scale-125">send</mat-icon>
+                  <mat-icon class="text-slate-700 dark:text-slate-300 transition-all group-hover:scale-125">send</mat-icon>
                 </button>
               </div>
               <button class="group">
-                <mat-icon class="text-slate-700 transition-all group-hover:scale-125">bookmark_border</mat-icon>
+                <mat-icon class="text-slate-700 dark:text-slate-300 transition-all group-hover:scale-125">bookmark_border</mat-icon>
               </button>
             </div>
 
             <!-- Description -->
             <div class="space-y-1">
-              <p class="text-sm text-slate-800">
+              <p class="text-sm text-slate-800 dark:text-slate-200">
                 <span class="font-bold mr-2">{{ video.user?.name }}</span>
-                {{ video.name }} #video #trending #vidvault
+                {{ video.caption || video.name }}
               </p>
-              <button class="text-xs font-bold text-slate-400 hover:text-indigo-600 transition-colors">
+              <div class="flex flex-wrap gap-2 mt-2">
+                @for (tag of ['video', 'trending', 'vidvault']; track tag) {
+                  <span class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">#{{ tag }}</span>
+                }
+              </div>
+              <button class="text-xs font-bold text-slate-400 hover:text-indigo-600 transition-colors mt-2">
                 Ver los {{ video.comments }} comentarios
               </button>
             </div>
@@ -178,18 +233,18 @@
   </main>
 
   <!-- Right Sidebar (Suggested) -->
-  <aside class="hidden lg:flex flex-col w-80 bg-white border-l border-slate-200 p-6 sticky top-0 h-screen">
+  <aside class="hidden lg:flex flex-col w-80 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-6 sticky top-0 h-screen transition-colors">
     <div class="mb-8">
       <h2 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-4">Sugerencias para ti</h2>
       <div class="space-y-4">
         @for (i of [1,2,3,4]; track i) {
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-slate-100 overflow-hidden border border-slate-100">
+              <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-100 dark:border-slate-800">
                 <img [src]="'https://picsum.photos/seed/' + i + '/100/100'" alt="Sugerencia de usuario" referrerpolicy="no-referrer" />
               </div>
               <div>
-                <p class="text-sm font-bold text-slate-900">Sugerido_{{ i }}</p>
+                <p class="text-sm font-bold text-slate-900 dark:text-slate-100">Sugerido_{{ i }}</p>
                 <p class="text-[10px] text-slate-400">Seguido por User_X</p>
               </div>
             </div>
@@ -199,13 +254,13 @@
       </div>
     </div>
 
-    <div class="mt-auto text-[10px] text-slate-300 font-bold uppercase tracking-widest">
+    <div class="mt-auto text-[10px] text-slate-300 dark:text-slate-600 font-bold uppercase tracking-widest">
       © 2026 VIDVAULT SOCIAL
     </div>
   </aside>
 
   <!-- Mobile Navigation Bar -->
-  <nav class="md:hidden flex items-center justify-around p-3 bg-white border-t border-slate-200 sticky bottom-0 z-50">
+  <nav class="md:hidden flex items-center justify-around p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 sticky bottom-0 z-50 transition-colors">
     <button (click)="setTab('home')" [ngClass]="activeTab() === 'home' ? 'text-indigo-600' : 'text-slate-400'">
       <mat-icon>home</mat-icon>
     </button>
@@ -220,3 +275,54 @@
     </button>
   </nav>
 </div>
+
+<!-- Upload Modal -->
+@if (showUploadModal()) {
+  <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+    <div class="bg-white dark:bg-slate-900 rounded-[40px] w-full max-w-lg overflow-hidden shadow-2xl border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-300">
+      <div class="p-8">
+        <div class="flex items-center justify-between mb-8">
+          <h2 class="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Nueva Publicación</h2>
+          <button (click)="closeUploadModal()" class="text-slate-400 hover:text-rose-500 transition-colors">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="space-y-6">
+          <div class="aspect-video bg-slate-100 dark:bg-slate-800 rounded-3xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-700">
+            <mat-icon class="!text-4xl !w-10 !h-10 text-indigo-600 mb-2">check_circle</mat-icon>
+            <p class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ selectedFile?.name }}</p>
+            <p class="text-[10px] text-slate-400 uppercase font-black tracking-widest mt-1">Archivo seleccionado</p>
+          </div>
+
+          <div class="space-y-2">
+            <label for="videoCaption" class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Descripción</label>
+            <textarea
+              id="videoCaption"
+              [ngModel]="pendingCaption()"
+              (ngModelChange)="pendingCaption.set($event)"
+              placeholder="Escribe algo sobre tu video..."
+              rows="4"
+              class="w-full p-5 bg-slate-50 dark:bg-slate-800 border-none rounded-3xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all dark:text-slate-200 resize-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="mt-10 flex gap-3">
+          <button
+            (click)="closeUploadModal()"
+            class="flex-1 py-4 rounded-2xl font-bold text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
+          >
+            Cancelar
+          </button>
+          <button
+            (click)="confirmUpload()"
+            class="flex-1 py-4 rounded-2xl font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-100 dark:shadow-none transition-all"
+          >
+            Publicar Ahora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

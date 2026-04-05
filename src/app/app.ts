@@ -23,10 +23,16 @@ interface Video {
   createdAt: string;
   likes?: number;
   comments?: number;
+  caption?: string;
   user?: {
     name: string;
     avatar: string;
   };
+}
+
+interface UserProfile {
+  name: string;
+  avatar: string;
 }
 
 @Component({
@@ -55,16 +61,25 @@ export class App {
   activeTab = signal('home');
   searchQuery = signal('');
 
+  currentUser = signal<UserProfile>({
+    name: 'Usuario Nuevo',
+    avatar: 'https://picsum.photos/seed/default/100/100',
+  });
+
   filteredVideos = computed(() => {
     const query = this.searchQuery().toLowerCase();
     const allVideos = this.videos();
     const tab = this.activeTab();
+    const user = this.currentUser();
 
     let filtered = allVideos;
 
     if (tab === 'explore') {
       // Show videos with most likes first in explore
       filtered = [...allVideos].sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    } else if (tab === 'profile') {
+      // Show only current user's videos
+      filtered = allVideos.filter((v) => v.user?.name === user.name);
     }
 
     if (query) {
@@ -76,8 +91,45 @@ export class App {
 
   constructor() {
     afterNextRender(() => {
+      this.loadProfile();
       this.loadVideos();
     });
+  }
+
+  loadProfile() {
+    const saved = localStorage.getItem('vidvault_profile');
+    if (saved) {
+      try {
+        this.currentUser.set(JSON.parse(saved));
+      } catch (e) {
+        console.error('Error loading profile', e);
+      }
+    } else {
+      // Generate a random initial profile
+      const randomId = Math.floor(Math.random() * 1000);
+      const initial = {
+        name: `Usuario_${randomId}`,
+        avatar: `https://picsum.photos/seed/${randomId}/100/100`,
+      };
+      this.currentUser.set(initial);
+      this.saveProfile(initial);
+    }
+  }
+
+  saveProfile(profile: UserProfile) {
+    localStorage.setItem('vidvault_profile', JSON.stringify(profile));
+    this.currentUser.set({ ...profile });
+  }
+
+  updateProfileName(name: string) {
+    const updated = { ...this.currentUser(), name };
+    this.saveProfile(updated);
+  }
+
+  updateProfileAvatar() {
+    const randomId = Math.floor(Math.random() * 1000);
+    const updated = { ...this.currentUser(), avatar: `https://picsum.photos/seed/${randomId}/100/100` };
+    this.saveProfile(updated);
   }
 
   loadVideos() {
@@ -89,6 +141,74 @@ export class App {
         console.error('Error loading videos:', err);
       },
     });
+  }
+
+  isDarkMode = signal(false);
+  pendingCaption = signal('');
+  showUploadModal = signal(false);
+  selectedFile: File | null = null;
+
+  toggleDarkMode() {
+    this.isDarkMode.update((v) => !v);
+    if (this.isDarkMode()) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }
+
+  openUploadModal(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedFile = input.files[0];
+      this.showUploadModal.set(true);
+    }
+  }
+
+  confirmUpload() {
+    if (this.selectedFile) {
+      this.uploadFile(this.selectedFile, this.pendingCaption());
+      this.closeUploadModal();
+    }
+  }
+
+  closeUploadModal() {
+    this.showUploadModal.set(false);
+    this.pendingCaption.set('');
+    this.selectedFile = null;
+  }
+
+  uploadFile(file: File, caption: string) {
+    const formData = new FormData();
+    formData.append('video', file);
+    formData.append('userName', this.currentUser().name);
+    formData.append('userAvatar', this.currentUser().avatar);
+    formData.append('caption', caption);
+
+    this.isUploading.set(true);
+    this.uploadProgress.set(0);
+
+    this.http
+      .post('/api/upload', formData, {
+        reportProgress: true,
+        observe: 'events',
+      })
+      .subscribe({
+        next: (event: HttpEvent<unknown>) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            this.uploadProgress.set(Math.round((100 * event.loaded) / (event.total || 1)));
+          } else if (event.type === HttpEventType.Response) {
+            this.isUploading.set(false);
+            this.uploadProgress.set(null);
+            this.loadVideos();
+          }
+        },
+        error: (err) => {
+          console.error('Upload failed', err);
+          this.isUploading.set(false);
+          this.uploadProgress.set(null);
+        },
+      });
   }
 
   toggleLike(video: Video) {
@@ -120,40 +240,7 @@ export class App {
   }
 
   onFileSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      this.uploadFile(input.files[0]);
-    }
-  }
-
-  uploadFile(file: File) {
-    const formData = new FormData();
-    formData.append('video', file);
-
-    this.isUploading.set(true);
-    this.uploadProgress.set(0);
-
-    this.http
-      .post('/api/upload', formData, {
-        reportProgress: true,
-        observe: 'events',
-      })
-      .subscribe({
-        next: (event: HttpEvent<unknown>) => {
-          if (event.type === HttpEventType.UploadProgress) {
-            this.uploadProgress.set(Math.round((100 * event.loaded) / (event.total || 1)));
-          } else if (event.type === HttpEventType.Response) {
-            this.isUploading.set(false);
-            this.uploadProgress.set(null);
-            this.loadVideos();
-          }
-        },
-        error: (err) => {
-          console.error('Upload failed', err);
-          this.isUploading.set(false);
-          this.uploadProgress.set(null);
-        },
-      });
+    this.openUploadModal(event);
   }
 
   selectVideo(video: Video) {

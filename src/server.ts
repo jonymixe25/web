@@ -62,12 +62,15 @@ app.post('/api/upload', upload.single('video'), (req, res) => {
     return;
   }
 
+  const { userName, userAvatar, caption } = req.body;
+
   const metadata = getMetadata();
   metadata[req.file.filename] = {
     likes: 0,
     comments: 0,
-    userName: 'Invitado',
-    userAvatar: `https://picsum.photos/seed/${req.file.filename}/100/100`,
+    userName: userName || 'Invitado',
+    userAvatar: userAvatar || `https://picsum.photos/seed/${req.file.filename}/100/100`,
+    caption: caption || '',
   };
   saveMetadata(metadata);
 
@@ -94,6 +97,7 @@ app.get('/api/videos', (req, res) => {
         createdAt: fs.statSync(join(uploadsFolder, file)).birthtime,
         likes: metadata[file]?.likes || 0,
         comments: metadata[file]?.comments || 0,
+        caption: metadata[file]?.caption || '',
         user: {
           name: metadata[file]?.userName || 'Usuario Anónimo',
           avatar: metadata[file]?.userAvatar || `https://picsum.photos/seed/${file}/100/100`,
